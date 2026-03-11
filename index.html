@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+  <title>Instagram</title>
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: #fff;
+      min-height: 100vh;
+      max-width: 480px;
+      margin: 0 auto;
+      position: relative;
+    }
+
+    /* ── TOAST ── */
+    #toast {
+      position: fixed; top: 60px; left: 50%; transform: translateX(-50%);
+      background: #333; color: #fff; padding: 10px 20px; border-radius: 20px;
+      font-size: 13px; z-index: 9999; display: none; white-space: nowrap;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.2); max-width: 90%;
+    }
+    #toast.show { display: block; animation: fadeInOut 3s forwards; }
+    @keyframes fadeInOut {
+      0%   { opacity:0; top:70px; }
+      10%  { opacity:1; top:60px; }
+      80%  { opacity:1; top:60px; }
+      100% { opacity:0; top:50px; }
+    }
+
+    /* ── LOADER ── */
+    #loader {
+      position: fixed; inset:0; background: rgba(255,255,255,0.85);
+      display: none; align-items:center; justify-content:center; z-index:9998;
+    }
+    #loader.show { display:flex; }
+    .spinner {
+      width:32px; height:32px; border:3px solid #dbdbdb;
+      border-top-color: #0095f6; border-radius:50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform:rotate(360deg); } }
+
+    /* ── PAGES ── */
+    .page { display:none; min-height:100vh; flex-direction:column; }
+    .page.active { display:flex; }
+
+    /* ── TOP BAR ── */
+    .top-bar {
+      padding: 16px 16px 0;
+      display: flex;
+      align-items: center;
+      min-height: 52px;
+    }
+    .back-btn {
+      background: none; border: none; cursor: pointer;
+      padding: 8px; margin-left: -8px;
+      display: flex; align-items: center;
+    }
+    .back-btn svg { width:24px; height:24px; }
+
+    .lang-selector {
+      margin: 0 auto;
+      display: flex; align-items: center; gap: 4px;
+      font-size: 15px; color: #262626; cursor: pointer;
+      background: none; border: none; font-family: inherit;
+    }
+
+    /* ── LOGIN PAGE ── */
+    .login-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 0 30px;
+    }
+
+    /* Instagram gradient icon */
+    .ig-icon-wrap {
+      margin: 36px 0 48px;
+    }
+
+    .ig-icon {
+      width: 96px; height: 96px;
+    }
+
+    /* Input fields */
+    .input-field {
+      width: 100%;
+      border: 1.5px solid #dbdbdb;
+      border-radius: 12px;
+      padding: 18px 16px;
+      font-size: 15px;
+      color: #262626;
+      background: #fff;
+      outline: none;
+      transition: border-color 0.15s;
+      margin-bottom: 12px;
+    }
+    .input-field::placeholder { color: #8e8e8e; }
+    .input-field:focus { border-color: #a8a8a8; }
+    .input-field.error { border-color: #ed4956; }
+
+    .pass-wrap { position:relative; width:100%; margin-bottom:12px; }
+    .pass-wrap .input-field { width:100%; margin-bottom:0; padding-right:60px; }
+    .show-pass-btn {
+      position:absolute; right:16px; top:50%; transform:translateY(-50%);
+      background:none; border:none; font-size:15px; font-weight:600;
+      color:#262626; cursor:pointer;
+    }
+
+    .btn-login {
+      width: 100%;
+      background: #0061d5;
+      color: #fff;
+      border: none;
+      border-radius: 999px;
+      padding: 16px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 4px;
+      transition: background 0.15s, opacity 0.15s;
+    }
+    .btn-login:active { opacity: 0.85; }
+    .btn-login[disabled] { opacity: 0.6; cursor: not-allowed; }
+
+    .forgot-pw {
+      margin-top: 20px;
+      font-size: 15px;
+      font-weight: 700;
+      color: #262626;
+      cursor: pointer;
+      text-decoration: none;
+      background: none; border: none;
+      font-family: inherit;
+    }
+
+    .error-msg {
+      font-size: 13px; color: #ed4956;
+      text-align: center; margin-top: -4px;
+      margin-bottom: 8px; width: 100%; display: none;
+    }
+    .error-msg.show { display: block; }
+
+    /* Bottom area */
+    .login-bottom {
+      padding: 0 30px 32px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .btn-create {
+      width: 100%;
+      background: #fff;
+      color: #0061d5;
+      border: 1.5px solid #0061d5;
+      border-radius: 999px;
+      padding: 15px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+      font-family: inherit;
+    }
+    .btn-create:active { background: #f0f6ff; }
+
+    .meta-logo {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 14px; color: #8e8e8e; font-weight: 500;
+    }
+
+    /* ── SIGNUP PAGE ── */
+    .signup-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 0 30px 32px;
+    }
+
+    .signup-logo {
+      margin: 24px 0 8px;
+    }
+
+    .signup-title {
+      font-size: 24px;
+      font-weight: 700;
+      color: #262626;
+      margin-bottom: 4px;
+    }
+
+    .signup-subtitle {
+      font-size: 15px;
+      color: #737373;
+      text-align: center;
+      margin-bottom: 24px;
+      line-height: 1.4;
+    }
+
+    .btn-fb {
+      width: 100%;
+      background: #0861f2;
+      color: #fff;
+      border: none;
+      border-radius: 999px;
+      padding: 15px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 16px;
+      font-family: inherit;
+    }
+
+    .or-row {
+      display: flex; align-items: center; width: 100%; gap: 12px;
+      margin-bottom: 16px;
+    }
+    .or-line { flex:1; height:1px; background:#dbdbdb; }
+    .or-txt { font-size:13px; color:#737373; font-weight:600; }
+
+    .section-label {
+      font-size: 13px; font-weight: 600; color: #262626;
+      align-self: flex-start; margin-bottom: 6px; margin-top: 8px;
+    }
+
+    .bday-row { display:flex; gap:8px; width:100%; margin-bottom:12px; }
+    .bday-sel {
+      flex:1; border:1.5px solid #dbdbdb; border-radius:12px;
+      padding:14px 8px; font-size:14px; color:#262626; background:#fff;
+      outline:none; cursor:pointer; font-family:inherit;
+    }
+
+    .terms-note {
+      font-size:12px; color:#737373; text-align:center;
+      line-height:1.5; margin-bottom:16px;
+    }
+    .terms-note a { color:#262626; font-weight:600; text-decoration:none; }
+
+    .btn-next {
+      width: 100%;
+      background: #0061d5;
+      color: #fff;
+      border: none;
+      border-radius: 999px;
+      padding: 16px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      transition: opacity 0.15s;
+    }
+    .btn-next[disabled] { opacity:0.5; cursor:not-allowed; }
+    .btn-next:not([disabled]):active { opacity:0.85; }
+
+    .have-account {
+      font-size:14px; color:#737373; margin-top:16px; text-align:center;
+    }
+    .have-account span {
+      color:#0061d5; font-weight:700; cursor:pointer;
+    }
+
+    .field-err {
+      font-size:12px; color:#ed4956; align-self:flex-start;
+      margin-top:-8px; margin-bottom:6px; display:none;
+    }
+    .field-err.show { display:block; }
+
+    /* ── SUCCESS SCREEN ── */
+    #successPage {
+      display:none; flex-direction:column; align-items:center;
+      justify-content:center; min-height:100vh; padding:30px;
+      background:#fff;
+    }
+    #successPage.active { display:flex; }
+    .avatar-circle {
+      width:90px; height:90px; border-radius:50%;
+      background:linear-gradient(45deg,#833ab4,#fd1d1d,#fcb045);
+      display:flex; align-items:center; justify-content:center;
+      font-size:36px; color:#fff; font-weight:700; margin-bottom:20px;
+    }
+    .success-name { font-size:22px; font-weight:700; color:#262626; margin-bottom:4px; }
+    .success-un { font-size:15px; color:#737373; margin-bottom:4px; }
+    .success-em { font-size:13px; color:#8e8e8e; margin-bottom:24px; }
+    .success-badge {
+      background:#f0fff4; border:1.5px solid #00c853; color:#00a844;
+      border-radius:20px; padding:8px 20px; font-size:14px; font-weight:600;
+      margin-bottom:24px;
+    }
+    .btn-logout {
+      background:none; border:1.5px solid #ed4956; border-radius:999px;
+      padding:12px 32px; font-size:15px; font-weight:600; color:#ed4956;
+      cursor:pointer; font-family:inherit;
+    }
+  </style>
+</head>
+<body>
+
+<div id="toast"></div>
+<div id="loader"><div class="spinner"></div></div>
+
+<!-- ════════════ LOGIN PAGE ════════════ -->
+<div id="loginPage" class="page active">
+  <div class="top-bar">
+    <button class="lang-selector" style="margin:0 auto;">
+      English (US)
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#262626" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+    </button>
+  </div>
+
+  <div class="login-body">
+    <div class="ig-icon-wrap">
+      <!-- Instagram gradient icon SVG -->
+      <svg class="ig-icon" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="igGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+            <stop offset="0%" style="stop-color:#feda77"/>
+            <stop offset="25%" style="stop-color:#f58529"/>
+            <stop offset="50%" style="stop-color:#dd2a7b"/>
+            <stop offset="75%" style="stop-color:#8134af"/>
+            <stop offset="100%" style="stop-color:#515bd4"/>
+          </linearGradient>
+        </defs>
+        <!-- Rounded square background -->
+        <rect x="2" y="2" width="96" height="96" rx="28" ry="28" fill="url(#igGrad)"/>
+        <!-- Camera body outline -->
+        <rect x="22" y="22" width="56" height="56" rx="16" ry="16" fill="none" stroke="white" stroke-width="6"/>
+        <!-- Lens circle -->
+        <circle cx="50" cy="50" r="15" fill="none" stroke="white" stroke-width="6"/>
+        <!-- Dot top right -->
+        <circle cx="71" cy="29" r="4.5" fill="white"/>
+      </svg>
+    </div>
+
+    <input type="text" id="loginUser" class="input-field" placeholder="Username, email or mobile number" oninput="checkLoginBtn()"/>
+    <div class="pass-wrap">
+      <input type="password" id="loginPass" class="input-field" placeholder="Password" oninput="checkLoginBtn()"/>
+      <button class="show-pass-btn" onclick="togglePass('loginPass',this)">Show</button>
+    </div>
+
+    <div id="loginErr" class="error-msg"></div>
+
+    <button class="btn-login" id="loginBtn" disabled onclick="doLogin()">Log in</button>
+
+    <button class="forgot-pw" onclick="showToast('Password reset coming soon!')">Forgot password?</button>
+  </div>
+
+  <div class="login-bottom">
+    <button class="btn-create" onclick="showPage('signupPage')">Create new account</button>
+    <div class="meta-logo">
+      <!-- Meta logo -->
+      <svg width="20" height="20" viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M7 35.5C7 39.09 7.895 41.895 9.335 43.62C10.775 45.345 12.705 46.2 14.875 46.2C17.08 46.2 18.84 45.46 21.105 42.88C23.115 40.585 25.265 36.85 27.755 31.9L30.23 27.085C33.48 20.8 37.165 15.4 41.355 11.925C44.91 9.025 48.79 7.5 53 7.5C59.305 7.5 64.97 10.725 68.965 16.28C73.36 22.38 75.5 31.115 75.5 40.18C75.5 45.43 74.435 49.455 72.43 52.445C70.515 55.3 67.615 57 64.25 57V50.2C67.79 50.2 70.5 46.875 70.5 40.18C70.5 32.175 68.665 24.74 65.22 19.505C62.565 15.535 58.98 13.2 55 13.2C50.735 13.2 47.04 16.065 43.285 21.98C41.23 25.21 39.23 29.295 37.005 34.08L34.505 39.29C30.3 47.99 26.83 53 21.25 53C18.29 53 15.515 51.815 13.445 49.53C11.375 47.245 10 43.89 10 40.18L7 35.5Z" fill="#0080FB" transform="translate(-5,-5) scale(0.85)"/>
+        <path d="M5.505 18.135C9.385 11.28 15.47 7 22 7C25.88 7 29.625 8.325 33.12 11.395C36.935 14.74 40.595 20.05 44.47 27.865L45.79 30.49C49.255 37.385 51.79 42.015 54.3 44.64C56.34 46.77 58.21 47.5 60.5 47.5C64.04 47.5 66.75 44.175 66.75 37.48H72.5C72.5 50.78 66.44 57 60.5 57C57.11 57 54.095 55.535 51.34 52.945C48.11 49.905 44.88 44.665 41.265 37.555L39.94 34.915C35.895 27.015 32.385 22.115 29.115 19.3C25.975 16.59 22.965 15.5 19.75 15.5C14.585 15.5 10.13 19.11 7.145 25.29L5.505 18.135Z" fill="#0080FB" transform="translate(-3,-5) scale(0.85)"/>
+      </svg>
+      Meta
+    </div>
+  </div>
+</div>
+
+<!-- ════════════ SIGNUP PAGE ════════════ -->
+<div id="signupPage" class="page">
+  <div class="top-bar">
+    <button class="back-btn" onclick="showPage('loginPage')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#262626" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="15 18 9 12 15 6"/>
+      </svg>
+    </button>
+  </div>
+
+  <div class="signup-body">
+    <div class="signup-logo">
+      <svg width="56" height="56" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="igGrad2" x1="0%" y1="100%" x2="100%" y2="0%">
+            <stop offset="0%" style="stop-color:#feda77"/>
+            <stop offset="25%" style="stop-color:#f58529"/>
+            <stop offset="50%" style="stop-color:#dd2a7b"/>
+            <stop offset="75%" style="stop-color:#8134af"/>
+            <stop offset="100%" style="stop-color:#515bd4"/>
+          </linearGradient>
+        </defs>
+        <rect x="2" y="2" width="96" height="96" rx="28" ry="28" fill="url(#igGrad2)"/>
+        <rect x="22" y="22" width="56" height="56" rx="16" ry="16" fill="none" stroke="white" stroke-width="6"/>
+        <circle cx="50" cy="50" r="15" fill="none" stroke="white" stroke-width="6"/>
+        <circle cx="71" cy="29" r="4.5" fill="white"/>
+      </svg>
+    </div>
+
+    <div class="signup-title">Sign up for Instagram</div>
+    <div class="signup-subtitle">Sign up to see photos and videos<br>from your friends.</div>
+
+    <button class="btn-fb" onclick="showToast('Facebook login coming soon!')">
+      <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="white">
+        <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
+      </svg>
+      Continue with Facebook
+    </button>
+
+    <div class="or-row">
+      <div class="or-line"></div>
+      <div class="or-txt">OR</div>
+      <div class="or-line"></div>
+    </div>
+
+    <!-- Mobile / Email -->
+    <input type="text" id="suContact" class="input-field" placeholder="Mobile number or email address" oninput="checkSignupBtn()" style="margin-bottom:4px;"/>
+    <div id="suContactErr" class="field-err"></div>
+
+    <!-- Full Name -->
+    <input type="text" id="suFullName" class="input-field" placeholder="Full name" oninput="checkSignupBtn()" style="margin-bottom:4px;"/>
+    <div id="suFullNameErr" class="field-err"></div>
+
+    <!-- Username -->
+    <input type="text" id="suUsername" class="input-field" placeholder="Username" oninput="checkSignupBtn()" style="margin-bottom:4px;"/>
+    <div id="suUsernameErr" class="field-err"></div>
+
+    <!-- Password -->
+    <div class="pass-wrap" style="margin-bottom:4px;">
+      <input type="password" id="suPass" class="input-field" placeholder="Password" oninput="checkSignupBtn()"/>
+      <button class="show-pass-btn" onclick="togglePass('suPass',this)">Show</button>
+    </div>
+    <div id="suPassErr" class="field-err"></div>
+
+    <!-- Birthday -->
+    <div class="section-label">Birthday</div>
+    <div class="bday-row">
+      <select id="bdMonth" class="bday-sel" onchange="checkSignupBtn()">
+        <option value="">Month</option>
+        <option>January</option><option>February</option><option>March</option>
+        <option>April</option><option>May</option><option>June</option>
+        <option>July</option><option>August</option><option>September</option>
+        <option>October</option><option>November</option><option>December</option>
+      </select>
+      <select id="bdDay" class="bday-sel" onchange="checkSignupBtn()">
+        <option value="">Day</option>
+      </select>
+      <select id="bdYear" class="bday-sel" onchange="checkSignupBtn()">
+        <option value="">Year</option>
+      </select>
+    </div>
+
+    <div class="terms-note">
+      People who use our service may have uploaded your contact information to Instagram.
+      <a href="#">Learn More</a><br><br>
+      By signing up, you agree to our <a href="#">Terms</a>,
+      <a href="#">Privacy Policy</a> and <a href="#">Cookies Policy</a>.
+    </div>
+
+    <button class="btn-next" id="signupBtn" disabled onclick="doSignup()">Sign up</button>
+
+    <div class="have-account">
+      Already have an account? <span onclick="showPage('loginPage')">Log in</span>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════ SUCCESS SCREEN ════════════ -->
+<div id="successPage">
+  <div class="avatar-circle" id="avatarLetter">?</div>
+  <div class="success-name" id="sName">Name</div>
+  <div class="success-un" id="sUsername">@username</div>
+  <div class="success-em" id="sEmail">email</div>
+  <div class="success-badge">✅ Logged in successfully</div>
+  <button class="btn-logout" onclick="doLogout()">Log out</button>
+</div>
+
+<!-- ════════════ FIREBASE ════════════ -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import {
+    getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
+    signOut, onAuthStateChanged, updateProfile
+  } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+  import {
+    getFirestore, doc, setDoc, getDoc,
+    collection, query, where, getDocs, serverTimestamp
+  } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyB2mzd_40shm1qxRefeA6PZl7xaP7J7SUg",
+    authDomain: "mini-data-sell-d87f8.firebaseapp.com",
+    projectId: "mini-data-sell-d87f8",
+    storageBucket: "mini-data-sell-d87f8.firebasestorage.app",
+    messagingSenderId: "145324100556",
+    appId: "1:145324100556:web:6ea056a7822e455329eb69"
+  };
+
+  const app  = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db   = getFirestore(app);
+
+  window._auth = auth;
+  window._db   = db;
+  window._fns  = { createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, updateProfile, doc, setDoc, getDoc, collection, query, where, getDocs, serverTimestamp };
+
+  onAuthStateChanged(auth, async (user) => {
+    if (user) {
+      showLoader(false);
+      try {
+        const snap = await getDoc(doc(db,'users',user.uid));
+        const d = snap.exists() ? snap.data() : {};
+        showSuccess(d.fullName || user.displayName || 'User', d.username || '', d.email || user.email || '');
+      } catch(e) {
+        showSuccess(user.displayName || 'User', '', user.email);
+      }
+    }
+  });
+</script>
+
+<script>
+  // ── Birthday dropdowns ──
+  const dayEl = document.getElementById('bdDay');
+  const yrEl  = document.getElementById('bdYear');
+  for(let d=1;d<=31;d++){const o=document.createElement('option');o.value=d;o.textContent=d;dayEl.appendChild(o);}
+  const curY = new Date().getFullYear();
+  for(let y=curY;y>=1900;y--){const o=document.createElement('option');o.value=y;o.textContent=y;yrEl.appendChild(o);}
+
+  // ── Helpers ──
+  function showLoader(v){ document.getElementById('loader').classList.toggle('show',v); }
+
+  function showToast(msg, err=false){
+    const t=document.getElementById('toast');
+    t.textContent=msg; t.style.background=err?'#ed4956':'#333';
+    t.classList.remove('show'); void t.offsetWidth; t.classList.add('show');
+    setTimeout(()=>t.classList.remove('show'),3100);
+  }
+
+  function showPage(id){
+    document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    document.getElementById('successPage').style.display='none';
+    document.getElementById('successPage').classList.remove('active');
+    window.scrollTo(0,0);
+  }
+
+  function showSuccess(name, username, email){
+    document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+    const sp=document.getElementById('successPage');
+    sp.style.display='flex'; sp.classList.add('active');
+    document.getElementById('avatarLetter').textContent=(name[0]||'?').toUpperCase();
+    document.getElementById('sName').textContent=name;
+    document.getElementById('sUsername').textContent=username?'@'+username:'';
+    document.getElementById('sEmail').textContent=email;
+  }
+
+  function togglePass(id,btn){
+    const el=document.getElementById(id);
+    el.type=el.type==='password'?'text':'password';
+    btn.textContent=el.type==='password'?'Show':'Hide';
+  }
+
+  function setFieldErr(id,msg){
+    const el=document.getElementById(id);
+    if(el){el.textContent=msg;el.classList.toggle('show',!!msg);}
+  }
+
+  function isEmail(v){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);}
+  function isPhone(v){return /^[6-9]\d{9}$/.test(v.replace(/\s/g,''));}
+
+  // ── Button enable checks ──
+  function checkLoginBtn(){
+    const u=document.getElementById('loginUser').value.trim();
+    const p=document.getElementById('loginPass').value;
+    const btn=document.getElementById('loginBtn');
+    btn.disabled=!(u.length>2 && p.length>=6);
+  }
+
+  function checkSignupBtn(){
+    const c =document.getElementById('suContact').value.trim();
+    const fn=document.getElementById('suFullName').value.trim();
+    const un=document.getElementById('suUsername').value.trim();
+    const pw=document.getElementById('suPass').value;
+    const mo=document.getElementById('bdMonth').value;
+    const dy=document.getElementById('bdDay').value;
+    const yr=document.getElementById('bdYear').value;
+    const btn=document.getElementById('signupBtn');
+    btn.disabled=!(c&&fn&&un.length>=3&&pw.length>=6&&mo&&dy&&yr);
+  }
+
+  // ── LOGIN ──
+  window.doLogin = async function(){
+    const identifier=document.getElementById('loginUser').value.trim();
+    const password=document.getElementById('loginPass').value;
+    const errEl=document.getElementById('loginErr');
+    errEl.classList.remove('show');
+
+    showLoader(true);
+    try{
+      const {_auth,_db,_fns}=window;
+      let emailToUse=identifier;
+
+      if(!isEmail(identifier)){
+        const field=isPhone(identifier)?'phone':'username';
+        const q=_fns.query(_fns.collection(_db,'users'),_fns.where(field,'==',identifier));
+        const snap=await _fns.getDocs(q);
+        if(snap.empty){
+          showLoader(false);
+          errEl.textContent='No account found.'; errEl.classList.add('show'); return;
+        }
+        emailToUse=snap.docs[0].data().email;
+      }
+
+      await _fns.signInWithEmailAndPassword(_auth,emailToUse,password);
+      showLoader(false);
+    }catch(e){
+      showLoader(false);
+      let msg='Incorrect password. Please try again.';
+      if(e.code==='auth/user-not-found') msg='No account found with this email.';
+      else if(e.code==='auth/too-many-requests') msg='Too many attempts. Try later.';
+      errEl.textContent=msg; errEl.classList.add('show');
+      showToast(msg,true);
+    }
+  };
+
+  // ── SIGNUP ──
+  window.doSignup = async function(){
+    const contact =document.getElementById('suContact').value.trim();
+    const fullName=document.getElementById('suFullName').value.trim();
+    const username=document.getElementById('suUsername').value.trim().toLowerCase();
+    const password=document.getElementById('suPass').value;
+    const month=document.getElementById('bdMonth').value;
+    const day=document.getElementById('bdDay').value;
+    const year=document.getElementById('bdYear').value;
+
+    ['suContactErr','suFullNameErr','suUsernameErr','suPassErr'].forEach(id=>setFieldErr(id,''));
+
+    let err=false;
+    if(!isEmail(contact)&&!isPhone(contact)){setFieldErr('suContactErr','Enter a valid email or 10-digit mobile number.');err=true;}
+    if(fullName.length<2){setFieldErr('suFullNameErr','Enter your full name.');err=true;}
+    if(username.length<3){setFieldErr('suUsernameErr','At least 3 characters required.');err=true;}
+    if(!/^[a-z0-9._]+$/.test(username)){setFieldErr('suUsernameErr','Only letters, numbers, . and _ allowed.');err=true;}
+    if(password.length<6){setFieldErr('suPassErr','Password must be at least 6 characters.');err=true;}
+    if(err) return;
+
+    const emailToUse=isEmail(contact)?contact:username+'@igclone.app';
+    showLoader(true);
+
+    try{
+      const {_auth,_db,_fns}=window;
+
+      // Check username taken
+      const unQ=_fns.query(_fns.collection(_db,'users'),_fns.where('username','==',username));
+      const unSnap=await _fns.getDocs(unQ);
+      if(!unSnap.empty){showLoader(false);setFieldErr('suUsernameErr','Username already taken.');return;}
+
+      const cred=await _fns.createUserWithEmailAndPassword(_auth,emailToUse,password);
+      await _fns.updateProfile(cred.user,{displayName:fullName});
+
+      await _fns.setDoc(_fns.doc(_db,'users',cred.user.uid),{
+        uid:cred.user.uid, fullName, username,
+        email:isEmail(contact)?contact:'',
+        phone:isPhone(contact)?contact:'',
+        birthday:`${month} ${day}, ${year}`,
+        createdAt:_fns.serverTimestamp(),
+        profilePic:'', bio:'', followers:0, following:0, posts:0
+      });
+
+      showLoader(false);
+      showToast('Account created! Welcome 🎉');
+    }catch(e){
+      showLoader(false);
+      let msg='Signup failed. Try again.';
+      if(e.code==='auth/email-already-in-use') msg='This email is already registered.';
+      setFieldErr('suPassErr',msg);
+      showToast(msg,true);
+    }
+  };
+
+  // ── LOGOUT ──
+  window.doLogout = async function(){
+    showLoader(true);
+    try{
+      await window._fns.signOut(window._auth);
+      showLoader(false);
+      showPage('loginPage');
+      showToast('Logged out.');
+    }catch(e){showLoader(false);showToast('Logout failed.',true);}
+  };
+
+  // expose globals
+  window.showPage=showPage;
+  window.showToast=showToast;
+  window.togglePass=togglePass;
+  window.checkLoginBtn=checkLoginBtn;
+  window.checkSignupBtn=checkSignupBtn;
+</script>
+</body>
+</html>
